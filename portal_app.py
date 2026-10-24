@@ -22,6 +22,7 @@ from flask import (Flask, Response, abort, redirect, render_template, request,
                    session, url_for)
 from werkzeug.security import check_password_hash
 
+import access_log
 import anthropic_meter
 import config
 
@@ -91,7 +92,21 @@ def _clear_fails(key):
 def _client_ip():
     # Cloudflare puts the real visitor IP here; direct localhost hits fall
     # back to remote_addr.
-    return request.headers.get("Cf-Connecting-Ip", request.remote_addr or "?")
+    return access_log.client(request)[0]
+
+
+# Every request is recorded with the visitor's real address (access_log.py), except the
+# backends' own API traffic, the once-a-minute budget-bar poll, and login POSTs (logged as
+# login events with the username tried).
+_UNLOGGED = ("/_anthropic", "/_portal/api/usage")
+
+
+@app.after_request
+def _log_access(resp):
+    if not request.path.startswith(_UNLOGGED) and not (
+            request.path == "/_portal/login" and request.method == "POST"):
+        access_log.record(request, "request", session.get("user"), resp.status_code)
+    return resp
 
 
 def logged_in():
@@ -113,6 +128,7 @@ def login():
         password = request.form.get("password") or ""
         ip = _client_ip()
         if _locked(username) or _locked(ip):
+            access_log.record(request, "login_locked", username, 429)
             error = "Too many attempts. Wait a minute and try again."
         else:
             users = load_users()
@@ -122,9 +138,11 @@ def login():
                 session.clear()
                 session.permanent = True
                 session["user"] = username
+                access_log.record(request, "login_ok", username, 302)
                 return redirect(url_for("home"))
             _record_fail(username)
             _record_fail(ip)
+            access_log.record(request, "login_fail", username, 200)
             error = "Wrong username or password."
     return render_template("login.html", error=error)
 
@@ -140,7 +158,7 @@ def home():
     if not logged_in():
         return redirect(url_for("login"))
     return render_template("home.html", apps=config.APPS, user=session["user"],
-                           active=session.get("app"))
+                           active=session.get("app"), owner=not is_guest())
 
 
 @app.route("/_portal/open/<app_key>")
@@ -158,6 +176,18 @@ def about():
     if not logged_in():
         return redirect(url_for("login"))
     return render_template("about.html")
+
+
+@app.route("/_portal/access")
+def access():
+    # owners only: who reached the portal, from where (access_log.py)
+    if not logged_in():
+        return redirect(url_for("login"))
+    if is_guest():
+        abort(403)
+    logins, visitors = access_log.summary(days=7)
+    return render_template("access.html", logins=logins, visitors=visitors, me=_client_ip(), browser=access_log.browser,
+                           fmt=lambda t: time.strftime("%b %d %H:%M", time.localtime(t)))
 
 
 @app.route("/_portal/api/usage")

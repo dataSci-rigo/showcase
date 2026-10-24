@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recent access</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;background:#10141c;color:#e8eaf0;
+     font-family:system-ui,-apple-system,sans-serif;padding:22px;max-width:1100px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:12px}
+h1{font-size:1.25rem}
+h2{font-size:.95rem;color:#9ec1f7;margin:26px 0 8px}
+.who a{color:#7fa7f5;text-decoration:none;font-size:.8rem}
+.lead{font-size:.85rem;opacity:.75;margin-bottom:6px;line-height:1.5}
+.box{background:#141a26;border:1px solid #1f2940;border-radius:14px;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.84rem}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.06);white-space:nowrap}
+th{font-size:.7rem;text-transform:uppercase;letter-spacing:.8px;opacity:.6;font-weight:600}
+tr:last-child td{border-bottom:none}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.tag{display:inline-block;font-size:.7rem;font-weight:700;border-radius:8px;padding:1px 7px}
+.ok{background:rgba(64,180,110,.15);color:#8fd3a5}
+.bad{background:rgba(239,91,91,.15);color:#f59a9a}
+.you{background:rgba(91,141,239,.18);color:#9ec1f7;margin-left:6px}
+.dim{opacity:.55}
+.empty{padding:14px;font-size:.85rem;opacity:.6}
+</style>
+</head>
+<body>
+<header>
+  <h1>Recent access <span class="dim" style="font-size:.85rem;font-weight:400">· last 7 days</span></h1>
+  <div class="who"><a href="/_portal/">&larr; portal</a></div>
+</header>
+<p class="lead">Addresses are the visitor's real address as Cloudflare reports it. Yours right now:
+  <b>{{ me }}</b>. Rows from that address are marked <span class="tag you">you</span>.
+  127.0.0.1 means this laptop itself, not the tunnel.</p>
+
+<h2>Login attempts</h2>
+<div class="box">
+{% if logins %}
+<table>
+  <tr><th>When</th><th>Result</th><th>Account</th><th>Address</th><th>Country</th><th>Browser</th></tr>
+  {% for ts, ip, country, user, event, agent in logins %}
+  <tr>
+    <td>{{ fmt(ts) }}</td>
+    <td>{% if event == 'login_ok' %}<span class="tag ok">signed in</span>{% elif event == 'login_locked' %}<span class="tag bad">locked out</span>{% else %}<span class="tag bad">wrong password</span>{% endif %}</td>
+    <td>{{ user or '—' }}</td>
+    <td>{{ ip }}{% if ip == me %}<span class="tag you">you</span>{% endif %}</td>
+    <td>{{ country or '—' }}</td>
+    <td>{{ browser(agent) }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}<p class="empty">No login attempts recorded yet.</p>{% endif %}
+</div>
+
+<h2>Visitors by address</h2>
+<div class="box">
+{% if visitors %}
+<table>
+  <tr><th>Address</th><th>Country</th><th>First seen</th><th>Last seen</th><th class="num">Requests</th>
+      <th>Accounts</th><th class="num">Wrong passwords</th><th class="num">Sent to login</th><th>Browser</th></tr>
+  {% for ip, country, first, last, n, users, fails, refused, agent in visitors %}
+  <tr>
+    <td>{{ ip }}{% if ip == me %}<span class="tag you">you</span>{% endif %}</td>
+    <td>{{ country or '—' }}</td>
+    <td>{{ fmt(first) }}</td>
+    <td>{{ fmt(last) }}</td>
+    <td class="num">{{ n }}</td>
+    <td>{{ users or '—' }}</td>
+    <td class="num">{{ fails or 0 }}</td>
+    <td class="num">{{ refused or 0 }}</td>
+    <td>{{ browser(agent) }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}<p class="empty">No visitors recorded yet.</p>{% endif %}
+</div>
+</body>
+</html>

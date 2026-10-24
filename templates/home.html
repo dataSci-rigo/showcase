@@ -34,7 +34,7 @@ a.tile.active{border-color:#2f6fed}
 <body>
 <header>
   <h1>Portal</h1>
-  <div class="who">{{ user }} <a href="/_portal/about">what's in here?</a> <a href="/_portal/logout">sign out</a></div>
+  <div class="who">{{ user }} <a href="/_portal/about">what's in here?</a>{% if owner %} <a href="/_portal/access">recent access</a>{% endif %} <a href="/_portal/logout">sign out</a></div>
 </header>
 <div class="grid">
   {% for key, a in apps.items() %}
