@@ -95,6 +95,15 @@ APPS = {
         "blocked": [],
         "max_body": 96 * 2**20,
     },
+    "hsidemo": {
+        "title": "Hyperspectral Tracking Demo",
+        "desc": "Feature tracking without GPS for a line-scan hyperspectral camera: two sensor configurations "
+                "flown in Unreal Engine over simulated and real (NEON) terrain.",
+        "port": 8013,
+        # read-only backend: GET/HEAD only (run_hsidemo.py). Code zips + install script (demo/build_downloads.py) are
+        # owner-only until the owner decides on guest access (client confidentiality): drop the pattern to open them
+        "blocked": [r"^/downloads/"],
+    },
     "fof": {
         "title": "Donor Research",
         "desc": "CA campaign-donations research tool (guests: read-only + metered lookups).",

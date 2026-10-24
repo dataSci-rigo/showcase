@@ -119,3 +119,14 @@ services:
       - /home/ai1/Documents/portal:/home/ai1/Documents/portal:ro
       - /home/ai1/Documents/ai-ventures/uas_demo:/home/ai1/Documents/ai-ventures/uas_demo:ro
       - /home/ai1/Documents/ai-ventures/uas_demo/submissions:/home/ai1/Documents/ai-ventures/uas_demo/submissions
+
+  hsidemo:
+    <<: *common
+    command: /home/ai1/anaconda3/envs/p312/bin/python /home/ai1/Documents/portal/run_hsidemo.py
+    ports:
+      - "127.0.0.1:8013:8013"
+    volumes:
+      - /home/ai1/anaconda3/envs/p312:/home/ai1/anaconda3/envs/p312:ro
+      - /home/ai1/Documents/portal:/home/ai1/Documents/portal:ro
+      - /home/ai1/Documents/unreal/demo/site:/home/ai1/Documents/unreal/demo/site:ro
+      - /home/ai1/Documents/rhoman_hsi/docs/slides/star_tracker/site:/home/ai1/Documents/rhoman_hsi/docs/slides/star_tracker/site:ro

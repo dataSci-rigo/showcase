@@ -1,0 +1,13 @@
+[Unit]
+Description=Portal backend: hyperspectral tracking demo (127.0.0.1:8013)
+After=network-online.target portal.service
+
+[Service]
+WorkingDirectory=/home/ai1/Documents/portal
+# static page + videos from ~/Documents/unreal/demo/site (read-only); no LLM calls
+ExecStart=/home/ai1/anaconda3/envs/p312/bin/python run_hsidemo.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

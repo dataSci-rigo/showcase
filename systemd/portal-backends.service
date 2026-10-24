@@ -1,5 +1,5 @@
 [Unit]
-Description=Portal backends (Docker compose: omaha, arcade, fof, aiprep, fridge, uasdemo)
+Description=Portal backends (Docker compose: omaha, arcade, fof, aiprep, fridge, uasdemo, hsidemo)
 After=network-online.target portal.service
 
 [Service]
