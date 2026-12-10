@@ -183,35 +183,49 @@ units it's not installing, so the two never fight over ports.
 
 ## Cloudflare setup (one-time)
 
+**Domain:** `aiventuresla.com`, registered 2026-10-27 at Cloudflare Registrar
+(renews 2027-10-27), on Cloudflare nameservers. Plan: the portal at
+`portal.aiventuresla.com`; keep the bare `aiventuresla.com` free for an AI
+Ventures company site.
+
 The tunnel itself already runs here (`cloudflared-tunnel.service` uses the
 `CLOUDFLARED_TUNNEL` token from `~/Documents/.env`; `journalctl --user -u
-cloudflared-tunnel` should show "Registered tunnel connection"). What's left
-is mapping a public hostname to it:
+cloudflared-tunnel` should show "Registered tunnel connection"). It is
+remotely managed, so its hostnames are set in the dashboard, not in a config
+file here. What's left is mapping a public hostname to it:
 
 1. Go to [one.dash.cloudflare.com](https://one.dash.cloudflare.com) →
    **Networks → Tunnels**. Your tunnel should show **HEALTHY** (that's this
    machine's connection).
 2. Click the tunnel → **Public Hostname** tab → **Add a public hostname**.
-3. Pick a subdomain + your domain (e.g. `portal.yourdomain.com`) — this
-   **requires a domain added to your Cloudflare account** (Websites → Add a
-   site; free plan is fine; you point your domain's nameservers at
-   Cloudflare).
-4. Service: type **HTTP**, URL **localhost:8100**. Save.
-5. Visit `https://portal.yourdomain.com` — Cloudflare terminates TLS and the
+3. Subdomain **portal**, domain **aiventuresla.com**.
+4. Service: type **HTTP**, URL **localhost:8100**. Save. Cloudflare creates
+   the DNS record itself.
+5. Visit `https://portal.aiventuresla.com`: Cloudflare terminates TLS and the
    portal login should appear. Nothing on this machine needs to change or
    restart.
 
-**No domain?** A named tunnel can't get a public URL without one. Fallback is
-a *quick tunnel* — random URL, new on every restart:
-`cloudflared tunnel --url http://localhost:8100` (prints an
-`https://….trycloudflare.com` address; swap the unit's ExecStart to this
-command if you want it persistent).
+Before sharing the link: change the guest passwords, `demo` first (`python set_password.py
+<name>`), and watch who visits at `/_portal/access` (owners only; real
+visitor IPs come from Cloudflare's `CF-Connecting-IP` header).
 
-Public entry point: the `cloudflared-tunnel.service` unit runs the tunnel with
-the `CLOUDFLARED_TUNNEL` token from `~/Documents/.env`. In the Cloudflare Zero
-Trust dashboard (Networks → Tunnels → your tunnel → **Public Hostname**), add a
-hostname pointing at `http://localhost:8100`. Without a domain on the account,
-fall back to a quick tunnel: `cloudflared tunnel --url http://localhost:8100`.
+Check from the command line (the laptop's own resolver can lag a day behind
+a new domain, so ask Cloudflare directly):
+
+```bash
+dig +short NS aiventuresla.com @1.1.1.1            # khalid / raegan .ns.cloudflare.com
+dig +short portal.aiventuresla.com @1.1.1.1        # Cloudflare IPs once the hostname is added
+curl -sI https://portal.aiventuresla.com/_portal/  # 200 or 302 to the login page
+```
+
+The CLI is only `cloudflared` (the tunnel client). `cloudflared tunnel login`
+has never been run (no `~/.cloudflared/cert.pem`), and isn't needed: it's only
+for managing DNS from the command line. `wrangler`/`flarectl` aren't installed.
+
+**Quick tunnel (fallback, no domain needed):** random URL, new on every
+restart: `cloudflared tunnel --url http://localhost:8100` (prints an
+`https://….trycloudflare.com` address). Not needed once the hostname above is
+set up; stop any quick tunnel then so there's only one public address.
 
 ## Adding an app
 

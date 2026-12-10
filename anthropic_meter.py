@@ -13,8 +13,12 @@ Only requests carrying the real local ANTHROPIC_API_KEY are forwarded — the
 tunnel exposes this path publicly, but outsiders don't hold the key, so they
 can't relay through it.
 
-Nothing outside the portal's backend units sets ANTHROPIC_BASE_URL, so the
-owner's bots, VM services, and CLI usage are neither metered nor limited.
+Only the portal's backend units point at this proxy, so the owner's bots, VM
+services, and CLI usage are never limited by its budget. They are recorded by
+the machine-wide Claude API meter (panel/claude_meter.py) instead, and this
+proxy forwards through that meter too when its hook gives the portal an
+ANTHROPIC_BASE_URL. No direct fallback: the meter also blocks some models,
+so while it is down the portal's AI features are down too.
 """
 import hmac
 import json
@@ -30,7 +34,9 @@ import config
 
 bp = Blueprint("anthropic_meter", __name__)
 
-UPSTREAM = "https://api.anthropic.com"
+DIRECT = "https://api.anthropic.com"
+_base = os.environ.get("ANTHROPIC_BASE_URL", "").rstrip("/")
+UPSTREAM = _base if _base and "/_anthropic" not in _base else DIRECT   # never ourselves
 
 _db_lock = threading.Lock()
 
